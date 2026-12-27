@@ -3,7 +3,7 @@ from itertools import chain
 from logging import getLogger
 from typing import ClassVar, List, Tuple
 
-from click import argument, Choice, Context as ClickContext, group, Group, option, pass_context, pass_obj, Path as ClickPath
+from click import argument, Choice, Context as ClickContext, group, Group, IntRange, option, pass_context, pass_obj, Path as ClickPath
 from click_shell import make_click_shell
 from rule_engine import RuleSyntaxError
 
@@ -154,12 +154,13 @@ def link( ctx: ApplicationContext, filters ):
 @cli.command( 'list', help='lists activities' )
 @option( '-s', '--sort', is_flag=False, required=False, help='sorts the output according to an attribute' )
 @option( '-r', '--reverse', is_flag=True, required=False, help='reverses sort order' )
+@option( '-n', '--limit', type=IntRange( min=0 ), help='limits the number of activities shown after sorting' )
 @option( '-f', '--format', 'format_name', is_flag=False, required=False, type=str, help='uses the format with the provided name when printing', metavar='FORMAT' )
 @option( '-l', '--fields', is_flag=False, required=False, type=str, help='specify the fields to be printed, cannot be used together with -f', metavar='FORMAT' )
 @argument('filters', nargs=-1)
 @pass_obj
-def ls( ctx: ApplicationContext, sort, reverse, format_name, fields, filters ):
-	list_activities( _flt( ctx, *filters ), sort=sort, reverse=reverse, format_name=format_name, fields=fields, ctx=ctx )
+def ls( ctx: ApplicationContext, sort, reverse, limit, format_name, fields, filters ):
+	list_activities( _flt( ctx, *filters ), sort=sort, reverse=reverse, limit=limit, format_name=format_name, fields=fields, ctx=ctx )
 
 @cli.command( help='shows details about activities and resources' )
 @option( '-f', '--format', 'format_name', is_flag=False, required=False, type=str, hidden=True, help='uses the format with the provided name when printing', metavar='FORMAT' )

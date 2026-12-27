@@ -25,7 +25,8 @@ DEFAULT_LIST_FORMAT = 'default'
 # noinspection PyTestUnpassedFixture
 def list_activities( activities: List[Activity], sort: Optional[str] = None,
                      reverse: bool = False, format_name: Optional[str] = None,
-                     fields: Optional[str] = None, ctx: Optional[ApplicationContext] = None ) -> None:
+                     fields: Optional[str] = None, ctx: Optional[ApplicationContext] = None,
+                     limit: Optional[int] = None ) -> None:
 
 	sort = sort or DEFAULT_SORT_FIELD
 	fields = fields or []
@@ -38,6 +39,9 @@ def list_activities( activities: List[Activity], sort: Optional[str] = None,
 
 	if reverse:
 		activities.reverse()
+
+	if limit is not None:
+		activities = activities[:limit]
 
 	if fields:
 		list_fields = fields.split()

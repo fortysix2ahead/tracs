@@ -153,11 +153,15 @@ file system. Note that symbolic linking works both on Windows and Unix-like syst
 tracs list [OPTIONS] [FILTERS]...
 
 Options:
-  -s, --sort [id|name|date|type]  sorts the output according to an attribute
+  -s, --sort TEXT       sorts the output according to an attribute
+  -r, --reverse         reverses sort order
+  -n, --limit INTEGER   limits the number of activities shown after sorting
 ```
 
-This lists activities according to one or more provided filters. The sort order option can be used to customize the
-order of items. The default is to sort by id.
+By default, matching activities are sorted by start time, earliest first. Use `--sort` to choose a different attribute.
+The limit applies after filtering, sorting and reversing. For example, `tracs list -r -n 20 date:2022`
+shows the 20 most recent activities from 2022, or all matching activities if there are fewer than 20.
+Omit the limit to see all matches. A limit of zero displays no rows.
 
 ### rename
 

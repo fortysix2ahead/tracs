@@ -3,13 +3,14 @@ from datetime import datetime, time, timedelta
 from logging import getLogger
 from typing import List, Optional, Tuple
 
-from attrs import define, field
+from attrs import define, evolve, field
 from rich.prompt import Confirm
 
 from tracs.service import Service
-from tracs.activity import Activity, groups
+from tracs.activity import Activity, ActivityGroup as StoredActivityGroup, groups
+from tracs.fsio import converter
 from tracs.protocols import ApplicationContext
-from tracs.ui import Choice, dict_table, diff_table_3
+from tracs.ui import Choice, CONSOLE, dict_table, diff_table_3
 from tracs.utils import seconds_to_time, unique_sorted as usort
 
 log = getLogger( __name__ )
@@ -35,17 +36,16 @@ class ActivityGroup:
 
 
 def group_activities( ctx: ApplicationContext, activities: List[Activity], force: bool = False ) -> None:
-	groups = group_activities2( activities )
-
-	for g in groups:
-		added, removed = [], []
-		if force or confirm_grouping( ctx, g ):
-			added.append( g.target )
-			removed.extend( g.members )
-
-		ctx.db.insert_activities( added )
-		ctx.db.remove_activities( removed )
-		ctx.db.commit()
+	ungrouped = [
+		a for a in activities
+		if a.starttime is not None and not a.group and not a.multipart and not a.metadata.member_of
+	]
+	for g in group_activities2( ungrouped ):
+		if confirm_grouping( ctx, g, force=force ) and not ctx.pretend:
+			ctx.db.insert( g.target )
+			for member in g.members:
+				member.metadata.member_of = g.target.uid
+			ctx.db.save()
 
 def group_activities2( activities: List[Activity] ) -> List[ActivityGroup]:
 	last_activity, next_activity, current_group = None, None, None
@@ -70,17 +70,21 @@ def group_activities2( activities: List[Activity] ) -> List[ActivityGroup]:
 	return [g for g in groups if len( g.members ) > 1 ]
 
 def confirm_grouping( ctx: ApplicationContext, group: ActivityGroup, force: bool = False ) -> bool:
+	# ActivityGroup.of links its inputs to the new group. Keep the preview independent until accepted.
+	members = [evolve( a, metadata=evolve( a.metadata ) ) for a in group.members]
+	group.target = StoredActivityGroup.of( *members )
 	if force:
 		return True
 
-	group.target = Activity.group_of( *group.members )
-	sources = [a.to_dict() for a in group.members]
+	sources = [converter.unstructure( a ) for a in group.members]
+	CONSOLE.print( diff_table_3( result=converter.unstructure( group.target ), sources=sources ) )
+	if not Confirm.ask( 'Continue grouping?' ):
+		return False
 
-	ctx.console.print( diff_table_3( result = group.target.to_dict(), sources = sources ) )
-
-	answer = Confirm.ask( f'Continue grouping?' )
-	names = sorted( list( set( [member.name for member in group.members] ) ) )
-	if answer and len( names ) > 1:
+	names = usort( member.name for member in group.members if member.name )
+	if len( names ) == 1:
+		group.target.name = names[0]
+	elif len( names ) > 1:
 		group.target.name = Choice.ask(
 			headline='Select a name for the new activity group:',
 			choices=names,
@@ -88,7 +92,7 @@ def confirm_grouping( ctx: ApplicationContext, group: ActivityGroup, force: bool
 			allow_free_text=True
 		)
 
-	return answer
+	return True
 
 # ---------------------
 

@@ -178,7 +178,7 @@ def show( ctx: ApplicationContext, filters, raw, format_name, resource, verbose 
 @argument( 'filters', nargs=-1 )
 @pass_obj
 def group( ctx: ApplicationContext, filters: List[str] ):
-	group_activities( ctx, _flt( *filters ), force=ctx.force )
+	group_activities( ctx, _flt( ctx, *filters ), force=ctx.force )
 
 @cli.command( help='reverts activity groupings' )
 @option( '-k', '--keep', is_flag=True, required=False, hidden=True, default=False, help='do not remove group after ungrouping' )
